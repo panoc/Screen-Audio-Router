@@ -523,7 +523,7 @@ LoadConfig() {
 
     AppFollowFocus.Clear()
     for app, val in ReadSection("AppFollowFocus") {
-        if app != "" && (val = "0" || val = "1")
+        if app != "" && (val = "0" || val = "1" || val = "2")
             AppFollowFocus[app] := Integer(val)
     }
 }

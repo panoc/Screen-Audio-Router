@@ -828,6 +828,19 @@ SessionWatchBody() {
     changed := false
     sessions := [AudioSessions(0, pidApp), AudioSessions(1, pidApp)]  ; app -> Map(endpoint id -> active?)
 
+    ; sound just started (playing now, not a second ago): which window started it
+    static wasPlaying := Map()
+    playing := Map()
+    for app, eids in sessions[1] {
+        for eid, active in eids
+            if active
+                playing[app] := true
+    }
+    for app in playing
+        if !wasPlaying.Has(app)
+            try OnAppSoundStarted(app)
+    wasPlaying := playing
+
     ; Routings Windows refused: done the moment the app has a sound session (even before it
     ; is heard; at most every 0.75 s if Windows still refuses), and every 10 s anyway
     for app, fl in RouteFailed.Clone() {
@@ -1257,9 +1270,10 @@ ReapplyAll(showTip := true, force := true, *) {
 ; the monitor. By default that is the app's first window (the "anchor"): focusing or
 ; dragging its other windows changes nothing, moving the anchor moves the audio, and
 ; "Audio follows this window" in the title-bar menu picks another one. If the anchor
-; closes while other windows remain, the next one is adopted but the audio stays put
-; until that window reaches another monitor. Nothing is remembered once the app closes.
-; Apps set to follow focus use their topmost window instead (the old behaviour).
+; closes while other windows remain, the next one is chosen by NextAnchorWindow and the
+; audio follows it at once. Nothing is remembered once the app closes.
+; Apps set to follow focus use their topmost window instead (the old behaviour); apps set to
+; "Starts the sound" switch to the window in front when their sound starts (OnAppSoundStarted).
 FindWindow(app) {
     top := AppWindow(app)                          ; topmost visible window (shared scan)
     if AppFollowsFocus(app) {
@@ -1271,11 +1285,12 @@ FindWindow(app) {
     if a && !DllCall("IsWindow", "Ptr", a) {       ; anchor closed, app still running
         MapDel(AnchorHwnd, app)
         MapDel(AnchorPending, app)
-        if top {
-            AnchorHwnd[app] := top
-            AnchorPending[app] := WindowMonitor(top)
-        }
-        return 0                                   ; keep the last known monitor
+        next := NextAnchorWindow(app, top)
+        if !next
+            return 0                               ; no window left on screen: keep the last monitor
+        AnchorHwnd[app] := next
+        LogLine("Window followed by " app " closed: now following one on monitor " WindowMonitor(next))
+        return next
     }
     if !a {
         if top
@@ -1292,7 +1307,59 @@ FindWindow(app) {
 }
 
 AppFollowsFocus(app) {
-    return AppFollowFocus.Has(app) ? AppFollowFocus[app] : FollowFocusGlobal
+    return AppFollowFocus.Has(app) ? AppFollowFocus[app] = 1 : FollowFocusGlobal
+}
+
+AppFollowsSound(app) {
+    return AppFollowFocus.Get(app, -1) = 2
+}
+
+; The window to follow after the followed one closed:
+;  1. another window of the app on the same monitor (the audio stays),
+;  2. the window that was in front when the app's sound last started,
+;  3. the app's window used most recently (top).
+NextAnchorWindow(app, top) {
+    oldMon := LastSeen.Get(app, 0)
+    if oldMon && (w := AppWindowOnMonitor(app, oldMon))
+        return w
+    s := SoundStartWin.Get(app, 0)
+    if s && DllCall("IsWindow", "Ptr", s) && DllCall("IsWindowVisible", "Ptr", s) && !DllCall("IsIconic", "Ptr", s)
+        return s
+    return top
+}
+
+; The app's most recently used window on a monitor (not minimized, with a title), or 0.
+AppWindowOnMonitor(app, mon) {
+    for hwnd in WinGetList("ahk_exe " app) {       ; front to back
+        try {
+            if WinGetMinMax(hwnd) = -1 || WinGetTitle(hwnd) = "" || (WinGetExStyle(hwnd) & 0x80)   ; 0x80 tool window
+                continue
+            if WindowMonitor(hwnd) = mon
+                return hwnd
+        }
+    }
+    return 0
+}
+
+; The app's sound has just started: remember the app's window in front (where you most
+; likely pressed play). With "Starts the sound", the audio follows that window from now on.
+OnAppSoundStarted(app) {
+    fg := WinExist("A")
+    if !fg
+        return
+    try {
+        if WinGetProcessName(fg) != app || WinGetMinMax(fg) = -1
+            return
+    } catch
+        return
+    SoundStartWin[app] := fg
+    if AppFollowsSound(app) && AnchorHwnd.Get(app, 0) != fg {
+        AnchorHwnd[app] := fg
+        MapDel(AnchorPending, app)
+        LogLine("Sound of " app " started in another window: audio follows it (monitor " WindowMonitor(fg) ")")
+        try RouteAppNow(app)
+        try PopulateAppList(false)
+    }
 }
 
 ; Monitor under the window's center; 0 when it is hidden or minimized.
@@ -1361,6 +1428,7 @@ RefreshScan(maxAgeMs := 150) {
         if !ScanRunning.Has(app) {
             AnchorHwnd.Delete(app)
             MapDel(AnchorPending, app)
+            MapDel(SoundStartWin, app)
         }
     }
     if !pidToExe.Count

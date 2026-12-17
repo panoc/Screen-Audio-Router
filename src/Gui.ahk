@@ -158,14 +158,18 @@ BuildMainGui() {
 
     ; Per-app "Follow focused window": Global (the setting in Routing Controls) / On / Off
     MainGui.SetFont("s9 Norm c" Th("text"), "Segoe UI")
-    AddTip(MainGui.AddText("x480 y424 w82 +0x100", "Follow focus :")
+    AddTip(MainGui.AddText("x480 y424 w82 +0x100", "Follows :")
         , "Which of this app's windows its audio follows (for apps with several windows, like browsers).")
     DdlAppFollowFocus := MainGui.AddDropDownList("x566 y421 w156 Disabled", AppFollowFocusLabels())
     DdlAppFollowFocus.Choose(1)
     DdlAppFollowFocus.OnEvent("Change", OnAppFollowFocusChanged)
-    AddTip(DdlAppFollowFocus, "On: the audio follows whichever of the app's windows you used last.`n"
-        . "Off: it follows its first window (or the one picked with `"Audio follows this window`").`n"
-        . "Global: use `"Follow focused window`" in Routing Controls & Options.")
+    AddTip(DdlAppFollowFocus, "Focused window: the audio follows whichever of the app's windows you used last.`n"
+        . "First window: it follows its first window (or the one picked with `"Audio follows this window`").`n"
+        . "Starts the sound: it follows the window you start a video or song in (the one in front`n"
+        . "   when the app's sound starts). Can guess wrong when a background tab starts a sound.`n"
+        . "Global: use `"Follow focused window`" in Routing Controls & Options.`n"
+        . "When the followed window closes, the audio moves to another window of the app on the same`n"
+        . "monitor, else the window that last started the sound, else the window used last.")
 
     ; Row 3: Follow monitor / fixed device
     ChkAppFollowMon := MainGui.AddCheckbox("x28 y452 w106 h20 Disabled", "Follow monitor")
@@ -1507,7 +1511,8 @@ RefreshSelectedAppPanel() {
     SetCtrlEnabled(BtnClrAppHk, true)
     SetCtrlEnabled(BtnRstAppHk, true)
     SetCtrlEnabled(DdlAppFollowFocus, true)
-    SetDdlItems(DdlAppFollowFocus, AppFollowFocusLabels(), !AppFollowFocus.Has(app) ? 1 : AppFollowFocus[app] ? 2 : 3)
+    ff := AppFollowFocus.Get(app, -1)
+    SetDdlItems(DdlAppFollowFocus, AppFollowFocusLabels(), ff = 1 ? 2 : ff = 0 ? 3 : ff = 2 ? 4 : 1)
 
     targetId := AppOverrideRules.Get(app, DEFAULT_DEVICE)
     res := BuildDeviceDropdownItems(targetId, "", "", false, "a")
@@ -2282,7 +2287,7 @@ OnFollowFocusChanged(*) {
 }
 
 AppFollowFocusLabels() {
-    return ["Global  (" (FollowFocusGlobal ? "On" : "Off") ")", "On", "Off"]
+    return ["Global  (" (FollowFocusGlobal ? "focused" : "first window") ")", "Focused window", "First window", "Starts the sound"]
 }
 
 OnAppFollowFocusChanged(*) {
@@ -2290,11 +2295,11 @@ OnAppFollowFocusChanged(*) {
     app := SelectedApp
     if app = "" || !Apps.Has(app)
         return
-    idx := DdlAppFollowFocus.Value                ; 1 Global, 2 On, 3 Off
+    idx := DdlAppFollowFocus.Value                ; 1 Global, 2 focused, 3 first window, 4 starts the sound
     if idx <= 1
         MapDel(AppFollowFocus, app)
     else
-        AppFollowFocus[app] := (idx = 2) ? 1 : 0
+        AppFollowFocus[app] := (idx = 2) ? 1 : (idx = 4) ? 2 : 0
     MapDel(AnchorHwnd, app)
     MapDel(AnchorPending, app)
     ScanStamp := 0

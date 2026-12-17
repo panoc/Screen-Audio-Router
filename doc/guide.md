@@ -7,7 +7,7 @@
 | Area | What it does |
 |---|---|
 | **Tracked Applications** | The table lists every tracked app: **Status** (which monitor or override decides its device), **Output** and **Input**. Untick an app to pause routing for it without removing it. Apps with an override on are colored; hover over a row for the details. |
-| **Selected app** (below the table) | Click an app in the table to set its **App Shortcut**, **Follow focus**, **Follow monitor**, **Override Output**, **Override Mic**, **Hide tray icon** and **Win default mic**, and to turn its override on or off. |
+| **Selected app** (below the table) | Click an app in the table to set its **App Shortcut**, **Follows**, **Follow monitor**, **Override Output**, **Override Mic**, **Hide tray icon** and **Win default mic**, and to turn its override on or off. |
 | **Global Override Settings & Conflict Guard** | The devices used by the All-Apps and All-Monitors overrides, the conflict guard, and the **Reset Overrides**, **Reset Win Mixer** and **Reset All…** buttons. |
 | **Global Monitor Rules & Overrides** | One block per monitor: **Enabled**, **Output**, override device (**Ovrd**) with its on/off button, **Mic** override and a hotkey. |
 | **Global Hotkeys & Quick Actions** | The global hotkeys (click a box, then press the keys), plus buttons for the same actions. |
@@ -46,11 +46,22 @@ This is handy for an app that should never move, for example a voice chat that s
 
 ## Apps with several windows
 
-Browsers and some other apps have one sound for all their windows. Screen Audio Router has to pick one window to follow:
+Browsers and some other apps have one sound for all their windows. Screen Audio Router has to pick one window to follow. Choose how with **Follows**, below the table:
 
-- **Default:** the app's first window.
-- **Audio follows this window:** use this item in a window's title-bar menu to pick that window instead. It is not saved; after a restart the first window is used again.
-- **Follow focused window:** the sound follows whichever window of the app you used last. Turn it on for all apps in *Routing Controls*, or per app with **Follow focus** (Global / On / Off) below the table.
+- **First window** (default): the app's first window.
+- **Focused window:** whichever window of the app you used last. Turn it on for all apps with *Follow focused window* in *Routing Controls*, or per app here.
+- **Starts the sound:** the window you start a video or song in (the app's window in front when its sound starts). It can guess wrong when a background tab starts a sound while you work in another window of the same app, so it is off unless you choose it.
+- **Global:** use the setting in *Routing Controls*.
+
+**Audio follows this window**, the first item of a window's title-bar menu, picks that window directly. It is not saved; after a restart the first window is used again.
+
+**When the followed window closes**, the sound moves on at once:
+
+1. to another window of the app on the same monitor, if there is one (the sound stays where it is);
+2. otherwise to the window that was in front when the app's sound last started;
+3. otherwise to the window you used most recently.
+
+Windows reports sound per program, not per window, so Screen Audio Router can't tell which window is actually playing; these rules are its best guess.
 
 ## Title-bar menu
 
@@ -60,10 +71,10 @@ Ctrl+Right-Click (or the combination you chose) on a window's title bar:
 
 | On a tracked app | On an untracked app |
 |---|---|
-| Override on/off | Add to Tracked Apps (screen rules) |
-| Select Override Device ▸ | Add & Override Audio ▸ device |
+| Audio follows this window | Add to Tracked Apps (screen rules) |
+| Override on/off | Add & Override Audio ▸ device |
+| Select Override Device ▸ | |
 | Temporarily Override ▸ | |
-| Audio follows this window | |
 | Enable Audio Routing for this app | |
 | Remove from Script | |
 

@@ -22,7 +22,7 @@
 ; ============================================================================
 ;@Ahk2Exe-SetName          Screen Audio Router
 ;@Ahk2Exe-SetDescription   Screen Audio Router
-;@Ahk2Exe-SetVersion       1.6.3
+;@Ahk2Exe-SetVersion       1.6.4
 ;@Ahk2Exe-SetCopyright (C) 2026 panoc - GPLv3 - github.com/panoc
 ;@Ahk2Exe-SetOrigFilename  Screen Audio Router.exe
 #Requires AutoHotkey v2.0
@@ -32,7 +32,7 @@ CoordMode("Mouse", "Screen")
 CoordMode("Menu", "Screen")
 
 ; ------------------------------- CONFIG -------------------------------------
-APP_VERSION := "1.6.3"   ; keep equal to the SetVersion line at the top (-betaN = test build)
+APP_VERSION := "1.6.4"   ; keep equal to the SetVersion line at the top (-betaN = test build)
 UPDATE_REPO := "panoc/Screen-Audio-Router"   ; GitHub repository asked for the latest release
 SVV      := A_ScriptDir "\SoundVolumeView.exe"
 IniFile  := A_ScriptDir "\ScreenAudioRouter.ini"
@@ -343,7 +343,9 @@ ThemedLVs           := Map()    ; ListView hwnd -> true while its rows are drawn
 
 ; Which window decides an app's monitor (see FindWindow)
 FollowFocusGlobal   := false    ; true = apps follow their focused/topmost window (old behaviour)
-AppFollowFocus      := Map()    ; app -> 1 / 0; missing = use FollowFocusGlobal
+AppFollowFocus      := Map()    ; app -> 1 focused window / 0 first window / 2 the window that starts the sound; missing = FollowFocusGlobal
+SoundStartWin       := Map()    ; app -> its window that was in front when its sound last started
+SoundStartWin.CaseSense := false
 AnchorHwnd          := Map()    ; app -> the window whose monitor the app's audio follows
 AnchorPending       := Map()    ; app -> monitor of an adopted anchor; audio held until it changes
 

@@ -15,7 +15,7 @@
 
 **An app plays on its own device whatever the rules say.** The table marks its Output (or Input) with ⚠. The app chooses that device in its own settings: set its output (or input) device to *Default* there.
 
-**A browser plays on the wrong monitor.** Its sound follows one window. Use *Audio follows this window* in the title-bar menu, or set **Follow focus** to *On* for it.
+**A browser plays on the wrong monitor.** Its sound follows one window. Use *Audio follows this window* in the title-bar menu, or set **Follows** to *Focused window* or *Starts the sound* for it.
 
 **The table says a device is missing, but it's plugged in.** Click **Refresh Devices**. If Windows really gave it a new identity, use **Replace Device…**.
 

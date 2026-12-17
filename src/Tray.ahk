@@ -193,6 +193,21 @@ OpenTitleBarContextMenu() {
         ovrDevId  := AppOverrideRules.Get(exe, DEFAULT_DEVICE)
         ovrName   := ShortDeviceName(ovrDevId)
 
+        ; first: which of the app's windows its audio follows
+        if AppFollowsFocus(exe) {
+            itemAnchor := "Audio follows the focused window"
+            ctx.Add(itemAnchor, (*) => 0)
+            ctx.Disable(itemAnchor)
+        } else {
+            itemAnchor := "Audio follows this window"
+            ctx.Add(itemAnchor, SetAnchorWindow.Bind(exe, winHwnd))
+            if AnchorHwnd.Get(exe, 0) = winHwnd && !AnchorPending.Has(exe)
+                ctx.Check(itemAnchor)
+            if !isEnabled || DisableAllRouting
+                ctx.Disable(itemAnchor)
+        }
+        ctx.Add()
+
         tmpDev := (isOvrOn && AppTempOverride.Has(exe)) ? AppTempOverride[exe] : ""
         itemOvr := tmpDev != "" ? Format("Override {1} ({2}, temporary)", exe, ShortDeviceName(tmpDev))
                                 : Format("Override {1} ({2})", exe, ovrName)
@@ -234,20 +249,6 @@ OpenTitleBarContextMenu() {
         ctx.Add("Temporarily Override", tmpSub)
         if !isEnabled || DisableAllRouting || DisableAppRouting
             ctx.Disable("Temporarily Override")
-
-        ctx.Add()
-        if AppFollowsFocus(exe) {
-            itemAnchor := "Audio follows the focused window"
-            ctx.Add(itemAnchor, (*) => 0)
-            ctx.Disable(itemAnchor)
-        } else {
-            itemAnchor := "Audio follows this window"
-            ctx.Add(itemAnchor, SetAnchorWindow.Bind(exe, winHwnd))
-            if AnchorHwnd.Get(exe, 0) = winHwnd && !AnchorPending.Has(exe)
-                ctx.Check(itemAnchor)
-            if !isEnabled || DisableAllRouting
-                ctx.Disable(itemAnchor)
-        }
 
         ctx.Add()
         itemEn := "Enable Audio Routing for " exe
